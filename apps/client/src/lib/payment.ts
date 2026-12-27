@@ -19,7 +19,23 @@ export type PaymentConfig = {
   testMode: boolean;
   methods: PaymentMethod[];
   installments: { max: number; minTotal: number };
+  /** Payment happens on the provider's own page (Grow): show a "continue to payment" step instead of the card form. */
+  hosted?: boolean;
 };
+
+/** POST /orders/:id/pay for a hosted provider: where to send the shopper. */
+export type HostedPayResponse = { success: false; redirectUrl: string };
+
+/** Only Grow's own payment pages are followed. */
+export function isProviderPaymentUrl(url: unknown): url is string {
+  if (typeof url !== 'string') return false;
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && /(^|\.)(grow\.link|grow\.business|meshulam\.co\.il)$/i.test(u.hostname);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * The test banner and test cards are for the mock provider only: whatever the

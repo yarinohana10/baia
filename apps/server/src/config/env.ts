@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { growConfigFromEnv } from '../payment/grow/grow-config';
 
 /**
  * Typed, validated server configuration.
@@ -181,6 +182,14 @@ const rawEnvSchema = z.object({
   PAYMENT_WEBHOOK_SECRET: optionalString,
   PAYMENTS_ENABLED: optionalString,
   PAYMENT_INSTALLMENTS_MIN_TOTAL: optionalString,
+  PAYMENT_INSTALLMENTS_MAX: optionalString,
+  GROW_MAKE_CREATE_LINK_URL: optionalString,
+  GROW_MAKE_APPROVE_URL: optionalString,
+  GROW_MAKE_SECRET: optionalString,
+  GROW_MAKE_TIMEOUT_MS: optionalString,
+  GROW_BUSINESS_NAME: optionalString,
+  GROW_VAT_TYPE: optionalString,
+  GROW_PAYMENT_METHODS: optionalString,
   PENDING_ORDER_TTL_MINUTES: optionalString,
   ORDER_ACCESS_TOKEN_TTL_DAYS: optionalString,
   TRACKING_URL_TEMPLATE: optionalString,
@@ -382,12 +391,22 @@ export function parseEnv(env: Env): EnvParseResult {
   const paymentProvider = raw.PAYMENT_PROVIDER?.toLowerCase();
   if (isProduction && !paymentProvider) {
     errors.push(
-      'PAYMENT_PROVIDER is required in production. No real provider is integrated yet; PAYMENT_PROVIDER=mock confirms orders WITHOUT charging ' +
+      'PAYMENT_PROVIDER is required in production: "grow" for real payments; "mock" confirms orders WITHOUT charging ' +
         'and is only acceptable for a staging/demo deploy.',
     );
   }
-  if (paymentProvider && paymentProvider !== 'mock') {
-    errors.push(`PAYMENT_PROVIDER "${raw.PAYMENT_PROVIDER}" is not implemented (supported: mock).`);
+  if (paymentProvider && !['mock', 'grow'].includes(paymentProvider)) {
+    errors.push(`PAYMENT_PROVIDER "${raw.PAYMENT_PROVIDER}" is not implemented (supported: mock, grow).`);
+  }
+  if (paymentProvider === 'grow') {
+    try {
+      growConfigFromEnv(env);
+    } catch (err) {
+      errors.push((err as Error).message);
+    }
+    if (isProduction && !raw.SERVER_URL) {
+      errors.push('SERVER_URL is required with PAYMENT_PROVIDER=grow: it is the public https address Grow sends payment notices to.');
+    }
   }
   if (isProduction && paymentProvider === 'mock') {
     warnings.push('PAYMENT_PROVIDER=mock in production: orders are confirmed WITHOUT charging customers. Never take real orders like this.');
@@ -409,6 +428,7 @@ export function parseEnv(env: Env): EnvParseResult {
     }
   };
   nonNegative('PAYMENT_INSTALLMENTS_MIN_TOTAL');
+  nonNegative('PAYMENT_INSTALLMENTS_MAX');
   nonNegative('PENDING_ORDER_TTL_MINUTES');
   nonNegative('ORDER_ACCESS_TOKEN_TTL_DAYS');
   if (raw.TRACKING_URL_TEMPLATE && !raw.TRACKING_URL_TEMPLATE.includes('{tracking}')) {

@@ -93,11 +93,12 @@ export type TestApp = {
 
 export const ORIGIN = 'http://localhost:3999';
 
-export async function createTestApp(): Promise<TestApp> {
+/** `provider` replaces the spy as the bound payment provider (e.g. a stubbed Grow provider). */
+export async function createTestApp(opts: { provider?: PaymentProvider } = {}): Promise<TestApp> {
   const payments = new SpyPaymentProvider();
   const moduleRef = await Test.createTestingModule({ imports: [E2eModule] })
     .overrideProvider(PAYMENT_PROVIDER)
-    .useValue(payments)
+    .useValue(opts.provider ?? payments)
     .compile();
 
   const app = moduleRef.createNestApplication<NestExpressApplication>({ rawBody: true, logger: false });

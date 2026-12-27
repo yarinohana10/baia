@@ -473,12 +473,19 @@ model PaymentAttempt {
   amount      Decimal              @db.Decimal(10, 2)
   currency    String
   providerRef String?
+  // Hosted payment page (Grow): the process token that must come back with the
+  // payment notice, and the link the shopper was sent to (reused on a retry).
+  providerToken String?
+  checkoutUrl   String?
+  // Payments the shopper chose for this link; a different choice needs a new link.
+  installments  Int?
   error       String?
   ipAddress   String?
   createdAt   DateTime             @default(now())
   updatedAt   DateTime             @updatedAt
 
   @@index([orderId])
+  @@index([providerRef])
   @@map("payment_attempts")
 }
 

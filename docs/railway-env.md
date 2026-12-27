@@ -63,16 +63,24 @@ cookie. That is why A is the default. A keeps working after you add a custom dom
 | `S3_FORCE_PATH_STYLE` | O | | Path-style S3 requests. On by default for every non-AWS endpoint (R2, LocalStack, MinIO); only real AWS S3 uses virtual-hosted style. Set `false` to override. Cloudflare R2 needs no other setting (no ACLs are sent). |
 | `CDN_URL` | O | `https://cdn.baia.co.il` | Overrides `S3_PUBLIC_URL`. |
 | `UPLOADS_DIR` | O | | Local storage only (development). |
-| `PAYMENT_PROVIDER` | R | `mock` | **There is no real payment provider yet.** `mock` confirms orders **without charging**, so production keeps it together with `PAYMENTS_ENABLED=false`. The server logs a warning on every boot. |
-| `PAYMENTS_ENABLED` | O (default `false` in production, `true` elsewhere) | `false` | `false`: the shop is browsable but checkout shows "Payments coming soon" and the API refuses to create orders or payments. Set `true` only when a real provider is integrated (or on a private staging site that tests the mock flow). Read at request time; changing it restarts the service (ADR-0008). |
-| `PAYMENT_WEBHOOK_SECRET` | O | *(secret)* | HMAC secret for provider webhooks, once a real PSP exists. |
+| `PAYMENT_PROVIDER` | R | `grow` | `grow`: real payments on Grow's payment page, reached through two Make scenarios (see [payments-grow-make.md](payments-grow-make.md)). `mock` confirms orders **without charging** and is only for staging/demo. |
+| `PAYMENTS_ENABLED` | O (default `false` in production, `true` elsewhere) | `false` → `true` at launch | `false`: the shop is browsable but checkout shows "Payments coming soon" and the API refuses to create orders or payments. Read at request time; changing it restarts the service (ADR-0008). |
+| `GROW_MAKE_CREATE_LINK_URL` | R with `grow` | `https://hook.eu1.make.com/...` | Webhook address of the Make scenario "BAIA - create Grow payment link". |
+| `GROW_MAKE_APPROVE_URL` | R with `grow` | `https://hook.eu1.make.com/...` | Webhook address of the Make scenario "BAIA - approve Grow transaction". |
+| `GROW_MAKE_SECRET` | R with `grow` | *(secret, 32+ chars)* | Key sent with every call to Make; both scenario filters drop calls without it. |
+| `GROW_VAT_TYPE` | O | `exempt` | `exempt` (osek patur) or `registered` (osek murshe / company). Sets the VAT type on Grow's invoice line. |
+| `GROW_PAYMENT_METHODS` | O | `card,bit,apple_pay` | Methods shown on Grow's page (`card`, `bit`, `apple_pay`, `google_pay`). |
+| `GROW_BUSINESS_NAME` | O | `BAIA` | First part of the product line on the payment page and invoice: `BAIA - <order number>`. |
+| `GROW_MAKE_TIMEOUT_MS` | O | `20000` | How long checkout waits for Make before saying "try again in a minute". |
+| `PAYMENT_WEBHOOK_SECRET` | O | *(secret)* | HMAC secret for the generic signed webhook (not used by Grow). |
 | `MOCK_PAYMENT_DELAY_MS` | O | `500` | Mock provider latency. |
+| `PAYMENT_INSTALLMENTS_MAX` | O | `3` | Most installments offered at or above the minimum total (Grow). |
 | `PAYMENT_INSTALLMENTS_MIN_TOTAL` | O | `300` | Minimum order total (₪) for installments. |
 | `PENDING_ORDER_TTL_MINUTES` | O | `60` | Unpaid orders release their stock after this many minutes. `0` disables the sweeper. |
 | `ORDER_ACCESS_TOKEN_TTL_DAYS` | O | `30` | Lifetime of guest order-access links. |
 | `TRACKING_URL_TEMPLATE` | O | `https://carrier.example/track?n={tracking}` | Carrier link in "shipped" emails. Must contain `{tracking}`. |
 | `TRACKING_CARRIER_NAME` | O | | The carrier's display name. |
-| `SERVER_URL` | O | | Origin for relative image paths in emails. Defaults to `BETTER_AUTH_URL`. |
+| `SERVER_URL` | O · R with `grow` | `https://baiaswimwear.com` | Public origin of the API (the storefront proxies `/v1`). Grow sends payment notices to `SERVER_URL/v1/payment/grow/notify`; also used for relative image paths in emails. Defaults to `BETTER_AUTH_URL`. |
 | `SENTRY_DSN` | O | `https://<key>@o123.ingest.sentry.io/456` | Error reporting for the API (Sentry free tier). Unset = completely off. Reports 5xx errors and crashes with personal data scrubbed (emails, phones, addresses, cookies, authorization headers, tokens). An invalid DSN only logs a warning. |
 | `SENTRY_ENVIRONMENT` | O | `production` | Defaults to `RAILWAY_ENVIRONMENT_NAME`, then `NODE_ENV`. |
 | `SENTRY_RELEASE` | O | | Defaults to Railway's `RAILWAY_GIT_COMMIT_SHA` (set automatically). |

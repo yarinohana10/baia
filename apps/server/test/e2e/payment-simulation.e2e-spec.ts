@@ -53,6 +53,7 @@ describe('Payment: mock hosted page simulation and payment details (e2e)', () =>
       testMode: false,
       methods: ['card', 'bit', 'apple_pay'],
       installments: { max: 12, minTotal: 300 },
+      hosted: false,
     });
     useMockBehaviour();
     res = await t.http().get('/v1/payment/config').expect(200);

@@ -11,6 +11,7 @@ export const FALLBACK_PAYMENT_CONFIG: PaymentConfig = {
   testMode: false,
   methods: ['card', 'bit', 'apple_pay'],
   installments: { max: 1, minTotal: 0 },
+  hosted: false,
 };
 
 /** GET /payment/config (null while loading). */
