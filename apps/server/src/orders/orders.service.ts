@@ -64,6 +64,11 @@ function isOrderNumberCollision(err: unknown): boolean {
   return Array.isArray(target) ? target.includes('orderNumber') : String(target ?? '').includes('orderNumber');
 }
 
+/** How long an order with a fresh hosted payment link is kept from the abandoned-order sweep. */
+export const HOSTED_LINK_HOLD_MS = 2 * 60 * 60 * 1000;
+
+class RevivalOutOfStock extends Error {}
+
 const byVariantId = <T extends { variantId: string }>(a: T, b: T) => (a.variantId < b.variantId ? -1 : a.variantId > b.variantId ? 1 : 0);
 
 @Injectable()
@@ -654,8 +659,14 @@ export class OrdersService {
   async releaseExpiredPendingOrders(maxAgeMs: number, now = new Date()) {
     const cutoff = new Date(now.getTime() - maxAgeMs);
     const claimCutoff = new Date(now.getTime() - PAYMENT_CLAIM_TTL_MS);
+    const linkCutoff = new Date(now.getTime() - HOSTED_LINK_HOLD_MS);
     const stale = await this.prisma.order.findMany({
-      where: { status: OrderStatus.PENDING_PAYMENT, createdAt: { lt: cutoff } },
+      where: {
+        status: OrderStatus.PENDING_PAYMENT,
+        createdAt: { lt: cutoff },
+        // A shopper may still be on the provider's payment page: keep the order while its link is fresh.
+        paymentAttempts: { none: { status: 'PENDING', checkoutUrl: { not: null }, createdAt: { gt: linkCutoff } } },
+      },
       select: { id: true },
       take: 100,
     });
@@ -684,6 +695,62 @@ export class OrdersService {
       }
     }
     return released;
+  }
+
+  /**
+   * A payment arrived for an order the sweeper had cancelled as abandoned:
+   * take its stock and coupon use back and return it to PENDING_PAYMENT so
+   * the payment can confirm it. Only for system cancellations (never one a
+   * customer or Admin made) and only when every line is still in stock;
+   * otherwise nothing changes and the caller records a refund instead.
+   */
+  async reviveExpiredOrder(orderId: string): Promise<boolean> {
+    try {
+      const variantIds = await withTxRetry(() =>
+        this.prisma.$transaction(async (tx) => {
+          const order = await tx.order.findUnique({
+            where: { id: orderId },
+            include: { items: true, refunds: { select: { id: true } }, statusEvents: { orderBy: { createdAt: 'desc' }, take: 1 } },
+          });
+          const last = order?.statusEvents[0];
+          if (
+            !order ||
+            order.status !== OrderStatus.CANCELLED ||
+            order.refunds.length > 0 ||
+            !last ||
+            last.toStatus !== OrderStatus.CANCELLED ||
+            last.fromStatus !== OrderStatus.PENDING_PAYMENT ||
+            last.changedByEmail !== null
+          ) {
+            return null;
+          }
+          const reopened = await tx.order.updateMany({
+            where: { id: orderId, status: OrderStatus.CANCELLED },
+            data: { status: OrderStatus.PENDING_PAYMENT, cancelledAt: null },
+          });
+          if (reopened.count === 0) return null;
+          for (const item of [...order.items].sort(byVariantId)) {
+            if (!item.stockDeducted) continue;
+            const taken = await tx.productVariant.updateMany({
+              where: { id: item.variantId, stockQuantity: { gte: item.quantity } },
+              data: { stockQuantity: { decrement: item.quantity } },
+            });
+            if (taken.count === 0) throw new RevivalOutOfStock();
+          }
+          if (order.couponId) {
+            await tx.coupon.updateMany({ where: { id: order.couponId }, data: { currentUses: { increment: 1 } } });
+          }
+          await recordStatusEvent(tx, orderId, OrderStatus.CANCELLED, OrderStatus.PENDING_PAYMENT, null);
+          return order.items.filter((i) => i.stockDeducted).map((i) => i.variantId);
+        }),
+      );
+      if (!variantIds) return false;
+      void this.stockAlerts.notifyAfterStockChange(variantIds);
+      return true;
+    } catch (err) {
+      if (err instanceof RevivalOutOfStock) return false;
+      throw err;
+    }
   }
 
   private async releaseOrderResources(

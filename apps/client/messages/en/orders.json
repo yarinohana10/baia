@@ -39,7 +39,8 @@
       "selfCancelUnavailable": "This order can no longer be cancelled instantly. You can send a cancellation request instead.",
       "cancellationNotAllowed": "This order can't be cancelled (it may already be cancelled). Contact us with any questions.",
       "cancellationAlreadyRequested": "We already have a cancellation request for this order and will be in touch soon.",
-      "paymentsDisabled": "Payments are coming soon, so orders can't be completed yet. Your cart is saved."
+      "paymentsDisabled": "Payments are coming soon, so orders can't be completed yet. Your cart is saved.",
+      "paymentLinkUnavailable": "We couldn't open the payment page. Your order is saved; please try again in a minute."
     },
     "paymentsComingSoon": {
       "title": "Payments coming soon",
@@ -526,6 +527,23 @@
         "provider_error": "Payment provider error",
         "declined": "Declined"
       }
+    },
+    "hosted": {
+      "intro": "You'll pay on Grow's secure payment page. When you're done, we'll bring you back here to confirm your order.",
+      "methods": "Pay by credit card, Bit or Apple Pay.",
+      "installments": "This order can be split into up to {max} payments.",
+      "continue": "Continue to secure payment · {amount}",
+      "redirecting": "Taking you to the payment page…",
+      "note": "You're only charged after you confirm the payment on Grow's page."
+    },
+    "confirming": {
+      "title": "Confirming your payment…",
+      "body": "This usually takes a few seconds. There's no need to refresh or pay again.",
+      "slowTitle": "Confirmation from the payment company is taking longer",
+      "slowBody": "If you completed the payment, your order will be confirmed as soon as it arrives, and we'll email you. Please don't pay again.",
+      "checkAgain": "Check again",
+      "notPaid": "Didn't finish paying? Back to payment",
+      "viewOrder": "View order"
     }
   },
   "validation": {

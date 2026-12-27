@@ -23,7 +23,8 @@ export type ShopErrorCode =
   | 'SELF_CANCEL_UNAVAILABLE'
   | 'CANCELLATION_NOT_ALLOWED'
   | 'CANCELLATION_ALREADY_REQUESTED'
-  | 'PAYMENTS_DISABLED';
+  | 'PAYMENTS_DISABLED'
+  | 'PAYMENT_LINK_UNAVAILABLE';
 
 type ErrorBody = {
   code?: string;
@@ -101,6 +102,8 @@ export function shopErrorMessage(err: unknown, locale: string): ErrorMessage {
       return { key: 'cancellationAlreadyRequested' };
     case 'PAYMENTS_DISABLED':
       return { key: 'paymentsDisabled' };
+    case 'PAYMENT_LINK_UNAVAILABLE':
+      return { key: 'paymentLinkUnavailable' };
   }
 
   if (status === 429) return { key: 'tooManyRequests' };

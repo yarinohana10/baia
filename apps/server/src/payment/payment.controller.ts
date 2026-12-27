@@ -11,9 +11,12 @@ import {
   Param,
   Post,
   Req,
+  ServiceUnavailableException,
   UseGuards,
+  UseInterceptors,
   UsePipes,
 } from '@nestjs/common';
+import { NoFilesInterceptor } from '@nestjs/platform-express';
 import type { Request } from 'express';
 import { getOptionalUser } from '../common/session';
 import { RateLimit, RateLimitGuard } from '../common/rate-limit.guard';
@@ -64,6 +67,30 @@ export class PaymentController {
     if (!event) throw new BadRequestException('Invalid webhook');
     await this.payments.applyWebhookEvent(event);
     // Always 200 for authentic events so the provider does not retry forever.
+    return { received: true };
+  }
+}
+
+/**
+ * Grow's payment notice (notifyUrl of every payment link). Not behind the
+ * payments flag: once a link exists, real money may arrive and must be
+ * recorded. Authenticity is checked in PaymentService.handleGrowNotice.
+ * Grow resends until the transaction is approved, so a 503 here (Make
+ * unreachable) simply makes it try again.
+ */
+@Controller('payment/grow')
+@UseGuards(RateLimitGuard)
+export class GrowNotifyController {
+  constructor(private readonly payments: PaymentService) {}
+
+  @Post('notify')
+  @HttpCode(200)
+  @RateLimit({ limit: 120, windowMs: 60_000 })
+  // Grow may post multipart form data; urlencoded and JSON bodies are parsed by the app already.
+  @UseInterceptors(NoFilesInterceptor())
+  async notify(@Body() body: unknown) {
+    const result = await this.payments.handleGrowNotice(body);
+    if (result.retry) throw new ServiceUnavailableException('Try again later');
     return { received: true };
   }
 }

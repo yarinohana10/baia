@@ -81,4 +81,44 @@ export interface PaymentProvider {
   refund(transactionId: string, amount?: number): Promise<PaymentResult>;
 }
 
+/** What a hosted payment page needs to open for one order. All of it comes from the stored order. */
+export interface HostedPaymentParams {
+  orderId: string;
+  orderNumber: string;
+  /** Major units (₪149.90 -> 149.9), the server-side order total. */
+  amount: number;
+  fullName: string;
+  /** Israeli mobile, digits only (05XXXXXXXX), or '' when the order has none usable. */
+  phone: string;
+  email: string;
+  /** Where the shopper lands after paying. */
+  successUrl: string;
+  /** Where the provider reports the payment (server to server). */
+  notifyUrl: string;
+  /** Number of payments the shopper chose on our payment page (1 = a single payment). */
+  installments: number;
+}
+
+export interface HostedPaymentLink {
+  url: string;
+  /** Provider's id for this payment link; must match the payment notice. */
+  processId: string;
+  /** Provider's secret for this payment link; must match the payment notice when it carries one. */
+  processToken: string;
+}
+
+/**
+ * A provider whose payment happens on its own page: the shopper is sent to
+ * `createHostedPayment().url`, and the provider reports the result to our
+ * server. `charge()` is not used for these.
+ */
+export interface HostedPaymentProvider extends PaymentProvider {
+  readonly hosted: true;
+  createHostedPayment(params: HostedPaymentParams): Promise<HostedPaymentLink>;
+}
+
+export function isHostedProvider(provider: PaymentProvider): provider is HostedPaymentProvider {
+  return (provider as Partial<HostedPaymentProvider>).hosted === true;
+}
+
 export const PAYMENT_PROVIDER = 'PAYMENT_PROVIDER';

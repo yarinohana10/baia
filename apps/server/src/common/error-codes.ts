@@ -1,4 +1,10 @@
-import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 
 /**
  * Stable, machine-readable codes for errors a shopper can see. The client
@@ -23,7 +29,8 @@ export type ShopErrorCode =
   | 'CANCELLATION_ALREADY_REQUESTED'
   | 'PAYMENTS_DISABLED'
   | 'REFUND_NOT_PENDING'
-  | 'ORDER_BUSY';
+  | 'ORDER_BUSY'
+  | 'PAYMENT_LINK_UNAVAILABLE';
 
 type Extra = Record<string, string | number | null | undefined>;
 
@@ -46,3 +53,6 @@ export const shopConflict = (code: ShopErrorCode, message: string, extra?: Extra
 
 export const shopForbidden = (code: ShopErrorCode, message: string, extra?: Extra) =>
   new ForbiddenException(body(403, 'Forbidden', code, message, extra));
+
+export const shopUnavailable = (code: ShopErrorCode, message: string, extra?: Extra) =>
+  new ServiceUnavailableException(body(503, 'Service Unavailable', code, message, extra));

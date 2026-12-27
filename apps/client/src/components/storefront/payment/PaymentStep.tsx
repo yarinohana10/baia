@@ -6,6 +6,7 @@ import { formatPrice } from '@/lib/catalog/pricing';
 import { orderPageHref, type CustomerOrder } from '@/lib/orders';
 import type { PaymentConfig } from '@/lib/payment';
 import { usePayment } from '@/hooks/storefront/usePayment';
+import { HostedPaymentPanel } from './HostedPaymentPanel';
 import { PaymentErrorAlert } from './PaymentErrorAlert';
 import { PaymentMethodPanel } from './PaymentMethodPanel';
 import { PaymentMethodTabs } from './PaymentMethodTabs';
@@ -63,32 +64,48 @@ export function PaymentStep({
           <h2 id="pay-methods" className="sr-only">
             {t('methodsLabel')}
           </h2>
-          <PaymentMethodTabs
-            methods={config.methods}
-            selected={state.method}
-            disabled={busy}
-            onSelect={(method) => dispatch({ type: 'selectMethod', method })}
-            onMove={(method) => dispatch({ type: 'moveToMethod', method })}
-          />
+          {config.hosted ? (
+            <>
+              {state.error && <PaymentErrorAlert error={state.error} />}
+              <HostedPaymentPanel
+                amount={amount}
+                total={total}
+                config={config}
+                busy={busy}
+                redirecting={state.succeeded}
+                onContinue={(installments) => void pay(installments > 1 ? { installments } : {})}
+              />
+            </>
+          ) : (
+            <>
+              <PaymentMethodTabs
+                methods={config.methods}
+                selected={state.method}
+                disabled={busy}
+                onSelect={(method) => dispatch({ type: 'selectMethod', method })}
+                onMove={(method) => dispatch({ type: 'moveToMethod', method })}
+              />
 
-          {state.error && <PaymentErrorAlert error={state.error} />}
+              {state.error && <PaymentErrorAlert error={state.error} />}
 
-          {state.succeeded && (
-            <p role="status" className="mb-5 rounded-none bg-green-50 px-4 py-3 text-sm text-green-700 flex items-center gap-2">
-              <CheckCircle2 size={16} aria-hidden="true" /> {t('success')}
-            </p>
+              {state.succeeded && (
+                <p role="status" className="mb-5 rounded-none bg-green-50 px-4 py-3 text-sm text-green-700 flex items-center gap-2">
+                  <CheckCircle2 size={16} aria-hidden="true" /> {t('success')}
+                </p>
+              )}
+
+              <PaymentMethodPanel
+                method={state.method}
+                order={order}
+                total={total}
+                amount={amount}
+                config={config}
+                busy={busy}
+                attempt={state.attempt}
+                onPay={pay}
+              />
+            </>
           )}
-
-          <PaymentMethodPanel
-            method={state.method}
-            order={order}
-            total={total}
-            amount={amount}
-            config={config}
-            busy={busy}
-            attempt={state.attempt}
-            onPay={pay}
-          />
 
           <p className="mt-6 text-xs text-gray-400 flex items-center gap-1.5">
             <Lock size={12} aria-hidden="true" /> {t('secureNote')}
