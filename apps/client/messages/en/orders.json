@@ -530,12 +530,10 @@
       }
     },
     "hosted": {
-      "intro": "You'll pay on Grow's secure payment page. When you're done, we'll bring you back here to confirm your order.",
       "methods": "Pay by credit card, Bit or Apple Pay.",
       "installments": "This order can be split into up to {max} payments.",
       "continue": "Continue to secure payment · {amount}",
       "redirecting": "Taking you to the payment page…",
-      "note": "You're only charged after you confirm the payment on Grow's page.",
       "fullNameHint": "First and last name are required and appear on the invoice.",
       "firstNameLabel": "First name",
       "lastNameLabel": "Last name",

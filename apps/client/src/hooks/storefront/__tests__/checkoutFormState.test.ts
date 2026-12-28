@@ -52,6 +52,12 @@ describe('checkoutFormReducer', () => {
     expect(next.fields).toMatchObject({ firstName: 'Dana', lastName: 'Bar Levi' });
   });
 
+  it('keeps the typed last name when a saved address has only a first name', () => {
+    const typed = withFields({ firstName: 'ירין', lastName: 'אוחנה' });
+    const next = checkoutFormReducer(typed, { type: 'applyAddress', address: { ...address, recipientName: 'ירין' } });
+    expect(next.fields).toMatchObject({ firstName: 'ירין', lastName: 'אוחנה', city: 'Tel Aviv' });
+  });
+
   it('applies a saved address (optional parts as empty strings) and clears only the address part', () => {
     const applied = checkoutFormReducer(withFields({ email: 'e@example.test' }), { type: 'applyAddress', address });
     expect(addressOf(applied.fields)).toEqual({

@@ -55,7 +55,6 @@ export function HostedPaymentPanel({
   };
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gray-700 leading-relaxed">{t('intro')}</p>
       <ul className="text-sm text-gray-600 space-y-1 list-disc ps-5">
         <li>{t('methods')}</li>
         {maxInstallments > 1 && installments === 1 && <li>{t('installments', { max: maxInstallments })}</li>}
@@ -110,7 +109,6 @@ export function HostedPaymentPanel({
         <span>{redirecting ? t('redirecting') : t('continue', { amount })}</span>
         {!busy && <ExternalLink size={14} aria-hidden="true" className="rtl:-scale-x-100" />}
       </button>
-      <p className="text-xs text-gray-500">{t('note')}</p>
     </div>
   );
 }
