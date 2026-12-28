@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { RequiredMark } from '@/components/forms/RequiredMark';
 import { paymentLabelClass } from './styles';
 
 /** Label, input (passed as children) with an optional trailing adornment, then its error or hint. */
@@ -9,6 +10,7 @@ export function TextField({
   hint,
   children,
   adornment,
+  required,
 }: {
   id: string;
   label: string;
@@ -16,11 +18,14 @@ export function TextField({
   hint?: string;
   children: ReactNode;
   adornment?: ReactNode;
+  /** Shows the red asterisk after the label. */
+  required?: boolean;
 }) {
   return (
     <div>
       <label htmlFor={id} className={paymentLabelClass}>
         {label}
+        {required && <RequiredMark />}
       </label>
       <div className="relative">
         {children}

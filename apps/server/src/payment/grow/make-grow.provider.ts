@@ -198,8 +198,9 @@ export function parseGrowNotification(body: unknown): GrowNotification | null {
 
   return {
     orderId: pick('cField1', 'orderId'),
-    processId: pick('processId'),
-    processToken: pick('processToken'),
+    // Payment-link notices carry Grow's own processId too; ours (from Create Payment Link) is paymentLinkProcessId.
+    processId: pick('paymentLinkProcessId', 'processId'),
+    processToken: pick('paymentLinkProcessToken', 'processToken'),
     transactionId,
     transactionToken: pick('transactionToken'),
     sum,

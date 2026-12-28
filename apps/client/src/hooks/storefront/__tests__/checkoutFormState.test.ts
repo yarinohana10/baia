@@ -38,13 +38,18 @@ describe('checkoutFormReducer', () => {
   });
 
   it('prefills the account email and name without overwriting what was typed', () => {
-    const next = checkoutFormReducer(withFields({ recipientName: 'Typed' }), {
+    const next = checkoutFormReducer(withFields({ firstName: 'Typed' }), {
       type: 'prefillContact',
       email: 'dana@example.test',
-      name: 'Dana',
+      name: 'Dana Levi',
     });
     expect(next.fields.email).toBe('dana@example.test');
-    expect(next.fields.recipientName).toBe('Typed');
+    expect(next.fields).toMatchObject({ firstName: 'Typed', lastName: '' });
+  });
+
+  it('splits the account name into first and last name', () => {
+    const next = checkoutFormReducer(initialCheckoutForm, { type: 'prefillContact', name: 'Dana Bar Levi' });
+    expect(next.fields).toMatchObject({ firstName: 'Dana', lastName: 'Bar Levi' });
   });
 
   it('applies a saved address (optional parts as empty strings) and clears only the address part', () => {
@@ -59,7 +64,7 @@ describe('checkoutFormReducer', () => {
       zip: '',
     });
     const cleared = checkoutFormReducer(applied, { type: 'clearAddress' });
-    expect(cleared.fields).toMatchObject({ email: 'e@example.test', recipientName: 'Dana Levi', phone: '0501234567', city: '', street: '', number: '' });
+    expect(cleared.fields).toMatchObject({ email: 'e@example.test', firstName: 'Dana', lastName: 'Levi', phone: '0501234567', city: '', street: '', number: '' });
   });
 
   it('hides the "choose a point" error when the method or the point changes', () => {
@@ -87,7 +92,7 @@ describe('checkoutFormReducer', () => {
 });
 
 describe('checkoutValues', () => {
-  const state = withFields({ email: 'e@example.test', recipientName: 'Dana', phone: '050', city: 'Haifa', street: 'Herzl', number: '1' });
+  const state = withFields({ email: 'e@example.test', firstName: 'Dana', lastName: 'Levi', phone: '050', city: 'Haifa', street: 'Herzl', number: '1' });
 
   it('sends the courier address', () => {
     expect(checkoutValues(state, 'he', 'SALE')).toMatchObject({

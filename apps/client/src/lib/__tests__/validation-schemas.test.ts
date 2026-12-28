@@ -81,7 +81,8 @@ describe('email', () => {
 
 const courierForm = {
   customerEmail: 'dana@example.com',
-  recipientName: 'Dana Levi',
+  firstName: 'Dana',
+  lastName: 'Levi',
   phone: '050-1234567',
   deliveryMethod: 'COURIER' as const,
   shippingCity: 'Tel Aviv',
@@ -113,13 +114,27 @@ describe('checkoutSchema', () => {
     expect(keys(checkoutSchema, { ...courierForm, acceptTerms: false })).toEqual({ acceptTerms: 'validation.acceptTerms' });
     const payload = toCreateOrderPayload(checkoutSchema.parse(courierForm));
     expect(payload).not.toHaveProperty('acceptTerms');
+    expect(payload).not.toHaveProperty('firstName');
+    expect(payload.recipientName).toBe('Dana Levi');
     expect(createOrderSchema.safeParse(payload).success).toBe(true);
   });
 
+  it('requires first and last name, 2+ letters each (the payment page and invoice need both)', () => {
+    expect(keys(checkoutSchema, { ...courierForm, firstName: '', lastName: ' L ' })).toEqual({
+      firstName: 'validation.firstName',
+      lastName: 'validation.lastName',
+    });
+    expect(keys(checkoutSchema, { ...courierForm, firstName: undefined, lastName: undefined })).toEqual({
+      firstName: 'validation.firstName',
+      lastName: 'validation.lastName',
+    });
+    expect(toCreateOrderPayload(checkoutSchema.parse({ ...courierForm, firstName: ' ירין ', lastName: 'בר לוי' })).recipientName).toBe('ירין בר לוי');
+  });
+
   it('reports every invalid contact field at once', () => {
-    expect(keys(checkoutSchema, { ...courierForm, customerEmail: 'x', recipientName: '', phone: '1' })).toEqual({
+    expect(keys(checkoutSchema, { ...courierForm, customerEmail: 'x', firstName: '', phone: '1' })).toEqual({
       customerEmail: 'validation.emailInvalid',
-      recipientName: 'validation.required',
+      firstName: 'validation.firstName',
       phone: 'validation.phoneInvalid',
     });
   });

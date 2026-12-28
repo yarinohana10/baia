@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ADDRESS_LIMITS } from './address';
-import { emailSchema, localeSchema, optionalText, phoneSchema, requiredText, V } from './common';
+import { emailSchema, fullNameText, localeSchema, namePart, optionalText, phoneSchema, requiredText, V } from './common';
 
 export const DELIVERY_METHODS = ['COURIER', 'PICKUP_POINT'] as const;
 export type DeliveryMethod = (typeof DELIVERY_METHODS)[number];
@@ -8,7 +8,8 @@ export type DeliveryMethod = (typeof DELIVERY_METHODS)[number];
 const orderBase = {
   /** The API defaults it to the signed-in account's email; the checkout form always sends it. */
   customerEmail: emailSchema,
-  recipientName: requiredText(ADDRESS_LIMITS.recipientName),
+  /** First and last name: required for the payment page and the invoice. */
+  recipientName: fullNameText(ADDRESS_LIMITS.recipientName),
   phone: phoneSchema,
   locale: localeSchema.optional(),
   couponCode: optionalText(50),
@@ -47,16 +48,33 @@ const acceptTerms = z.literal(true, {
   errorMap: () => ({ message: V.acceptTerms }),
 });
 
-/** The checkout form: the order payload plus the terms checkbox. */
+/**
+ * The checkout form asks for first and last name separately (both required:
+ * the payment page and the invoice need them); the API gets them joined as
+ * `recipientName`.
+ */
+const { recipientName: _joined, ...formBase } = orderBase;
+const nameFields = {
+  firstName: namePart(V.firstName),
+  lastName: namePart(V.lastName),
+};
+
+/** The checkout form: the order payload (name split in two) plus the terms checkbox. */
 export const checkoutSchema = z.discriminatedUnion('deliveryMethod', [
-  z.object({ ...orderBase, ...courierFields, acceptTerms }),
-  z.object({ ...orderBase, ...pickupFields, acceptTerms }),
+  z.object({ ...formBase, ...nameFields, ...courierFields, acceptTerms }),
+  z.object({ ...formBase, ...nameFields, ...pickupFields, acceptTerms }),
 ]);
 export type CheckoutFormInput = z.input<typeof checkoutSchema>;
 export type CheckoutForm = z.output<typeof checkoutSchema>;
 
 /** The API payload for a validated checkout form (drops the client-only `acceptTerms`). */
 export function toCreateOrderPayload(form: CheckoutForm): CreateOrderPayload {
-  const { acceptTerms: _accepted, ...payload } = form;
-  return payload;
+  const { acceptTerms: _accepted, firstName, lastName, ...payload } = form;
+  return { ...payload, recipientName: `${firstName} ${lastName}` } as CreateOrderPayload;
+}
+
+/** "Dana Bar Levi" -> first "Dana", last "Bar Levi" (to prefill the two name fields). */
+export function splitFullName(name: string | null | undefined): { firstName: string; lastName: string } {
+  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  return { firstName: parts[0] ?? '', lastName: parts.slice(1).join(' ') };
 }

@@ -134,12 +134,15 @@ contract('createOrderSchema ⇔ CreateOrderDto', {
       marketingConsent: true,
     },
     'international phone': { ...courier, phone: '+972 50-123-4567' },
-    'surrounding whitespace is trimmed': { ...courier, recipientName: '  Dana  ', customerEmail: ' dana@example.com ' },
+    'surrounding whitespace is trimmed': { ...courier, recipientName: '  Dana Levi  ', customerEmail: ' dana@example.com ' },
+    'hebrew full name': { ...courier, recipientName: 'ירין אוחנה' },
     'pickup point': pickup,
     'pickup point with a stray address': { ...pickup, shippingCity: '', shippingStreet: '' },
   },
   invalid: {
     'blank name': ['recipientName', { ...courier, recipientName: '   ' }],
+    'single name': ['recipientName', { ...courier, recipientName: 'Dana' }],
+    'one-letter last name': ['recipientName', { ...courier, recipientName: 'Dana L' }],
     'name too long': ['recipientName', { ...courier, recipientName: s(101) }],
     'letters in phone': ['phone', { ...courier, phone: 'call me' }],
     'phone too short': ['phone', { ...courier, phone: '12345' }],
@@ -179,11 +182,22 @@ describe('createOrderSchema: deliberately stricter than CreateOrderDto', () => {
 });
 
 describe('checkoutSchema', () => {
+  // The form asks for first and last name; the API gets them joined as recipientName.
+  const { recipientName: _name, ...form } = courier;
+  const named = { ...form, firstName: 'Dana', lastName: 'Levi' };
+
   it('requires the terms checkbox, which never reaches the API', async () => {
-    expect(viaZod(checkoutSchema, { ...courier, acceptTerms: false })).toEqual({ ok: false, fields: ['acceptTerms'] });
-    const parsed = checkoutSchema.parse({ ...courier, acceptTerms: true });
+    expect(viaZod(checkoutSchema, { ...named, acceptTerms: false })).toEqual({ ok: false, fields: ['acceptTerms'] });
+    const parsed = checkoutSchema.parse({ ...named, acceptTerms: true });
     const payload = toCreateOrderPayload(parsed);
     expect(payload).not.toHaveProperty('acceptTerms');
+    expect(payload.recipientName).toBe('Dana Levi');
+    expect(await viaDto(CreateOrderDto, payload)).toMatchObject({ ok: true });
+  });
+
+  it('requires first and last name, and the joined name passes the API', async () => {
+    expect(viaZod(checkoutSchema, { ...form, firstName: 'Dana', acceptTerms: true })).toEqual({ ok: false, fields: ['lastName'] });
+    const payload = toCreateOrderPayload(checkoutSchema.parse({ ...form, firstName: 'ירין', lastName: 'אוחנה', acceptTerms: true }));
     expect(await viaDto(CreateOrderDto, payload)).toMatchObject({ ok: true });
   });
 });

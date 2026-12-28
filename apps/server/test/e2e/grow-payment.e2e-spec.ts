@@ -83,8 +83,11 @@ describe('Grow via Make: hosted payment link and payment notice (e2e)', () => {
     status: '1',
     'data[transactionId]': extra.transactionId ?? `tx-${attempt.providerRef}`,
     'data[transactionToken]': 'ttok',
-    'data[processId]': attempt.providerRef ?? '',
-    'data[processToken]': extra.processToken ?? attempt.providerToken ?? '',
+    // As Grow sends them: its own process id/token plus the payment link's.
+    'data[processId]': '39601639',
+    'data[processToken]': 'grow-internal',
+    'data[paymentLinkProcessId]': attempt.providerRef ?? '',
+    'data[paymentLinkProcessToken]': extra.processToken ?? attempt.providerToken ?? '',
     'data[sum]': sum,
     'data[paymentsNum]': '1',
     'data[transactionTypeId]': '1',
@@ -134,11 +137,11 @@ describe('Grow via Make: hosted payment link and payment notice (e2e)', () => {
   it('asks for a first and last name when the order has a single name (Grow rejects it)', async () => {
     const guest = t.agent();
     await guest.post('/v1/cart/items').send({ variantId: catalog.inStock.id, quantity: 1 }).expect(201);
-    const res = await guest
-      .post('/v1/orders')
-      .send({ ...SHIPPING, recipientName: 'ירין', customerEmail: 'g@example.test' })
-      .expect(201);
+    // Checkout now requires a full name; orders placed before that rule can still hold a single one.
+    await guest.post('/v1/orders').send({ ...SHIPPING, recipientName: 'ירין', customerEmail: 'g@example.test' }).expect(400);
+    const res = await guest.post('/v1/orders').send({ ...SHIPPING, customerEmail: 'g@example.test' }).expect(201);
     const { id, accessToken } = res.body;
+    await t.prisma.order.update({ where: { id }, data: { recipientName: 'ירין' } });
     const refused = await pay(id, accessToken).expect(400);
     expect(refused.body.code).toBe('FULL_NAME_REQUIRED');
     await pay(id, accessToken, { fullName: 'ירין' }).expect(400);

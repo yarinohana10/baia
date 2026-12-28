@@ -47,7 +47,8 @@ export function CheckoutView() {
 
       <CheckoutErrorBanner error={form.error} />
 
-      <form onSubmit={onSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      {/* noValidate: our own messages (per field, in the shopper's language) replace the browser's bubbles. */}
+      <form noValidate onSubmit={onSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-6">
           <ContactSection fields={form.fields} issues={form.issues} locked={locked} onEdit={edit} onCheck={checkout.checkField} />
 
