@@ -19,11 +19,21 @@ export function formatMoney(value: { toString(): string } | number, locale: Emai
   );
 }
 
-export function formatDate(value: Date, locale: EmailLocale): string {
-  return new Intl.DateTimeFormat(locale === 'he' ? 'he-IL' : 'en-GB', {
-    dateStyle: 'long',
-    timeZone: 'Asia/Jerusalem',
-  }).format(value);
+const STORE_DAY = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone: 'Asia/Jerusalem',
+});
+
+/**
+ * Day.month.year in the store's time zone: "28.12.2026" in both languages.
+ * Numeric on purpose: a month name between numbers ("28 בדצמבר 2026") gets
+ * reordered by right-to-left text layout in many email clients.
+ */
+export function formatDate(value: Date, _locale: EmailLocale): string {
+  const part = (type: string) => STORE_DAY.formatToParts(value).find((p) => p.type === type)?.value ?? '';
+  return `${part('day')}.${part('month')}.${part('year')}`;
 }
 
 /**

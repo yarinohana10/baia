@@ -1,5 +1,5 @@
 import { createTestApp, resetDb, seedCatalog, signUp, SHIPPING, type TestApp } from './app';
-import { captureEmails, settledEmails, waitForEmail } from './mail';
+import { captureEmails, settledEmails, waitForEmail, aboutOrder } from './mail';
 import { EmailService } from '../../src/email/email.service';
 import { OrdersService } from '../../src/orders/orders.service';
 
@@ -33,8 +33,8 @@ describe('Order emails, order lookup and guest tracking (e2e)', () => {
     const token = res.body.accessToken as string;
     await t.http().post('/v1/payment/charge').set('X-Order-Token', token).send({ orderId: res.body.id }).expect(200);
     // Emails are fire-and-forget: wait for both so later mail.clear() calls are deterministic.
-    await waitForEmail(mail, (m) => m.to === 'Guest@Example.test' && m.subject.includes(res.body.orderNumber));
-    await waitForEmail(mail, (m) => m.to === STORE_INBOX && m.subject.includes(res.body.orderNumber));
+    await waitForEmail(mail, (m) => m.to === 'Guest@Example.test' && aboutOrder(m.subject, res.body.orderNumber));
+    await waitForEmail(mail, (m) => m.to === STORE_INBOX && aboutOrder(m.subject, res.body.orderNumber));
     return { order: res.body, token };
   }
 
@@ -67,7 +67,7 @@ describe('Order emails, order lookup and guest tracking (e2e)', () => {
 
     it('alerts the store inbox about the new paid order', async () => {
       const { order } = await paidGuestOrder();
-      const alert = await waitForEmail(mail, (m) => m.to === STORE_INBOX && m.subject.includes(order.orderNumber));
+      const alert = await waitForEmail(mail, (m) => m.to === STORE_INBOX && aboutOrder(m.subject, order.orderNumber));
       expect(alert.text).toContain('/he/admin/orders?q=');
     });
 
@@ -80,7 +80,7 @@ describe('Order emails, order lookup and guest tracking (e2e)', () => {
         .send({ customerEmail: member.email, recipientName: 'Dana Levi', phone: '050-1234567', deliveryMethod: 'PICKUP_POINT', pickupPointId: point.id })
         .expect(201);
       await member.agent.post('/v1/payment/charge').send({ orderId: res.body.id }).expect(200);
-      const email = await waitForEmail(mail, (m) => m.to === member.email && m.subject.includes(res.body.orderNumber));
+      const email = await waitForEmail(mail, (m) => m.to === member.email && aboutOrder(m.subject, res.body.orderNumber));
       expect(email.text).toContain('איסוף מנקודת חלוקה:\nנקודת איסוף - קניון\nהרצל 10, אופקים');
       expect(email.text).toContain('/he/account/orders');
       expect(email.text).not.toContain('#token=');
@@ -234,7 +234,7 @@ describe('Order emails, order lookup and guest tracking (e2e)', () => {
 
       const res = await admin.agent.post(`/v1/admin/orders/${order.id}/resend-confirmation`).expect(200);
       expect(res.body).toMatchObject({ status: 'SENT', attempts: 1 });
-      const email = await waitForEmail(mail, (m) => m.to === 'Guest@Example.test' && m.subject.includes(order.orderNumber));
+      const email = await waitForEmail(mail, (m) => m.to === 'Guest@Example.test' && aboutOrder(m.subject, order.orderNumber));
       expect(email.replyTo).toBe(STORE_INBOX);
       expect(email.text).toContain('#token=');
       await logsFor(order.id, 3);

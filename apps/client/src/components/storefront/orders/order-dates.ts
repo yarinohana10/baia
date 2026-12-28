@@ -4,27 +4,20 @@
  * reads in the store's clock wherever the shopper is).
  */
 
-type LocaleFormats = { he: Intl.DateTimeFormat; en: Intl.DateTimeFormat };
+import { DAY_MONTH_YEAR, DAY_MONTH_YEAR_TIME, type DateFormatter } from '@/lib/dates';
+
+type LocaleFormats = { he: DateFormatter; en: DateFormatter };
 
 const TIME_ZONE = 'Asia/Jerusalem';
 
-/** "14 Oct 2026, 10:32" (order page header). */
-export const ORDER_DATE_TIME: LocaleFormats = {
-  he: new Intl.DateTimeFormat('he-IL', { dateStyle: 'medium', timeStyle: 'short', timeZone: TIME_ZONE }),
-  en: new Intl.DateTimeFormat('en-IL', { dateStyle: 'medium', timeStyle: 'short', timeZone: TIME_ZONE }),
-};
+/** "14.10.2026, 10:32" (order page header). Day, month, year in both languages. */
+export const ORDER_DATE_TIME: LocaleFormats = { he: DAY_MONTH_YEAR_TIME, en: DAY_MONTH_YEAR_TIME };
 
-/** "14 Oct 2026" (account orders list). */
-export const ORDER_DATE: LocaleFormats = {
-  he: new Intl.DateTimeFormat('he-IL', { dateStyle: 'medium', timeZone: TIME_ZONE }),
-  en: new Intl.DateTimeFormat('en-IL', { dateStyle: 'medium', timeZone: TIME_ZONE }),
-};
+/** "14.10.2026" (account orders list). */
+export const ORDER_DATE: LocaleFormats = { he: DAY_MONTH_YEAR, en: DAY_MONTH_YEAR };
 
 /** "14.10.2026" (cancellation request date). */
-export const SHORT_DATE: LocaleFormats = {
-  he: new Intl.DateTimeFormat('he-IL', { dateStyle: 'short', timeZone: TIME_ZONE }),
-  en: new Intl.DateTimeFormat('en-IL', { dateStyle: 'short', timeZone: TIME_ZONE }),
-};
+export const SHORT_DATE: LocaleFormats = { he: DAY_MONTH_YEAR, en: DAY_MONTH_YEAR };
 
 /** "14.10" (timeline steps). */
 export const DAY_MONTH: LocaleFormats = {

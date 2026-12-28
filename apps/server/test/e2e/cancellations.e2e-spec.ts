@@ -1,5 +1,5 @@
 import { createTestApp, resetDb, seedCatalog, signUp, SHIPPING, type TestApp } from './app';
-import { captureEmails, settledEmails, waitForEmail } from './mail';
+import { captureEmails, settledEmails, waitForEmail, aboutOrder } from './mail';
 
 const STORE_INBOX = 'store@example.test';
 
@@ -33,7 +33,7 @@ describe('Cancellations: direct until shipped, requests after, refunds (e2e)', (
       await t.http().post('/v1/payment/charge').set('X-Order-Token', token).send({ orderId: res.body.id }).expect(200);
       // Let the (fire-and-forget) confirmation + store alert land before clearing.
       await waitForEmail(mail, (m) => m.subject.includes(`אישור הזמנה ${res.body.orderNumber}`));
-      await waitForEmail(mail, (m) => m.to === STORE_INBOX && m.subject.includes(res.body.orderNumber));
+      await waitForEmail(mail, (m) => m.to === STORE_INBOX && aboutOrder(m.subject, res.body.orderNumber));
       // The purchase may also trip a low-stock alert; let it land so clear() leaves a clean slate.
       await settledEmails(mail, 100);
     }
@@ -84,7 +84,7 @@ describe('Cancellations: direct until shipped, requests after, refunds (e2e)', (
       const customer = await waitForEmail(mail, (m) => m.to === 'buyer@example.test');
       expect(customer.subject).toContain(order.orderNumber);
       expect(customer.text).toContain('229.90');
-      const alert = await waitForEmail(mail, (m) => m.to === STORE_INBOX && m.subject.includes(order.orderNumber));
+      const alert = await waitForEmail(mail, (m) => m.to === STORE_INBOX && aboutOrder(m.subject, order.orderNumber));
       expect(alert.text).toContain('מידה לא מתאימה');
       expect(alert.text).toContain('הלקוח/ה ביטל/ה');
 
@@ -100,7 +100,7 @@ describe('Cancellations: direct until shipped, requests after, refunds (e2e)', (
       expect(t.payments.refunds).toHaveLength(0);
       expect(await t.prisma.refund.count()).toBe(0);
       const sent = await settledEmails(mail);
-      expect(sent.filter((m) => m.subject.includes(order.orderNumber)).map((m) => m.to).sort()).toEqual(['buyer@example.test', STORE_INBOX]);
+      expect(sent.filter((m) => aboutOrder(m.subject, order.orderNumber)).map((m) => m.to).sort()).toEqual(['buyer@example.test', STORE_INBOX]);
     });
 
     it('is closed once shipped, and for strangers', async () => {
@@ -140,7 +140,7 @@ describe('Cancellations: direct until shipped, requests after, refunds (e2e)', (
 
       const customerMail = await waitForEmail(mail, (m) => m.to === 'buyer@example.test');
       expect(customerMail.text).toContain('בטיפול');
-      const alert = await waitForEmail(mail, (m) => m.to === STORE_INBOX && m.subject.includes(order.orderNumber));
+      const alert = await waitForEmail(mail, (m) => m.to === STORE_INBOX && aboutOrder(m.subject, order.orderNumber));
       expect(alert.subject).toContain('נדרש זיכוי');
       mail.clear();
 
@@ -295,7 +295,7 @@ describe('Cancellations: direct until shipped, requests after, refunds (e2e)', (
       const email = await waitForEmail(mail, (m) => m.to === 'buyer@example.test');
       expect(email.text).toContain('218.40');
       expect(email.text).toContain('11.50');
-      const alert = await waitForEmail(mail, (m) => m.to === STORE_INBOX && m.subject.includes(order.orderNumber));
+      const alert = await waitForEmail(mail, (m) => m.to === STORE_INBOX && aboutOrder(m.subject, order.orderNumber));
       expect(alert.text).toContain('11.50');
 
       await admin.agent.put(`/v1/admin/cancellations/${id}`).send({ action: 'approve' }).expect(409);

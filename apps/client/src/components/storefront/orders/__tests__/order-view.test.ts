@@ -33,7 +33,9 @@ describe('viewerAccess', () => {
 describe('order dates', () => {
   it('formats in Israel time whatever the runtime time zone', () => {
     // 22:30 UTC is already the next day in Israel (UTC+3 in summer).
-    expect(formatOrderDate(ORDER_DATE_TIME, '2026-06-14T22:30:00Z', 'en')).toContain('15 Jun 2026');
+    // Day.month.year in both languages.
+    expect(formatOrderDate(ORDER_DATE_TIME, '2026-06-14T22:30:00Z', 'en')).toBe('15.06.2026, 01:30');
+    expect(formatOrderDate(ORDER_DATE_TIME, '2026-06-14T22:30:00Z', 'he')).toBe('15.06.2026, 01:30');
     expect(formatOrderDate(DEADLINE, '2026-06-14T22:30:00Z', 'en')).toContain('01:30');
   });
 });
