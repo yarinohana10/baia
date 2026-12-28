@@ -89,7 +89,7 @@ describe('Delivery methods & pickup points (e2e)', () => {
         .post('/v1/orders')
         .send({
           customerEmail: 'a@example.test',
-          recipientName: 'Dana',
+          recipientName: 'Dana Levi',
           phone: '050-1234567',
           deliveryMethod: 'PICKUP_POINT',
           pickupPointId: p.id,
@@ -115,7 +115,7 @@ describe('Delivery methods & pickup points (e2e)', () => {
       const pickup = await guestWithCart(3);
       const r = await pickup
         .post('/v1/orders')
-        .send({ customerEmail: 'b@example.test', recipientName: 'B', phone: '050-1234567', deliveryMethod: 'PICKUP_POINT', pickupPointId: p.id })
+        .send({ customerEmail: 'b@example.test', recipientName: 'Bo Cohen', phone: '050-1234567', deliveryMethod: 'PICKUP_POINT', pickupPointId: p.id })
         .expect(201);
       expect(r.body.shippingCost).toBe('0');
     });
@@ -123,7 +123,7 @@ describe('Delivery methods & pickup points (e2e)', () => {
     it('rejects pickup without a point, with an inactive point, and courier without an address', async () => {
       const inactive = await point({ isActive: false });
       const guest = await guestWithCart(1);
-      const base = { customerEmail: 'a@example.test', recipientName: 'Dana', phone: '050-1234567' };
+      const base = { customerEmail: 'a@example.test', recipientName: 'Dana Levi', phone: '050-1234567' };
       await guest.post('/v1/orders').send({ ...base, deliveryMethod: 'PICKUP_POINT' }).expect(400);
       const bad = await guest
         .post('/v1/orders')

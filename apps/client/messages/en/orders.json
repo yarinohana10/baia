@@ -536,9 +536,11 @@
       "continue": "Continue to secure payment · {amount}",
       "redirecting": "Taking you to the payment page…",
       "note": "You're only charged after you confirm the payment on Grow's page.",
-      "fullNameLabel": "Full name for the invoice",
-      "fullNameHint": "First and last name, as they will appear on the invoice.",
-      "fullNameError": "Enter a first and last name (at least 2 letters each)."
+      "fullNameHint": "First and last name are required and appear on the invoice.",
+      "firstNameLabel": "First name",
+      "lastNameLabel": "Last name",
+      "firstNameError": "Enter your first name (at least 2 letters). Required for the invoice.",
+      "lastNameError": "Enter your last name (at least 2 letters). Required for the invoice."
     },
     "confirming": {
       "title": "Confirming your payment…",
@@ -567,6 +569,9 @@
     "etaInvalid": "Enter a number of days or a range, e.g. 3-5",
     "amountInvalid": "Enter a valid amount (up to two decimal places)",
     "wholeNumber": "Enter a whole number",
-    "outOfRange": "This value is out of range"
+    "outOfRange": "This value is out of range",
+    "fullName": "Enter your first and last name (at least 2 letters each). It appears on the invoice.",
+    "firstName": "Enter your first name (at least 2 letters). Required: it appears on the invoice.",
+    "lastName": "Enter your last name (at least 2 letters). Required: it appears on the invoice."
   }
 }

@@ -77,7 +77,7 @@ describe('Order emails, order lookup and guest tracking (e2e)', () => {
       await member.agent.post('/v1/cart/items').send({ variantId: catalog.inStock.id, quantity: 1 }).expect(201);
       const res = await member.agent
         .post('/v1/orders')
-        .send({ customerEmail: member.email, recipientName: 'Dana', phone: '050-1234567', deliveryMethod: 'PICKUP_POINT', pickupPointId: point.id })
+        .send({ customerEmail: member.email, recipientName: 'Dana Levi', phone: '050-1234567', deliveryMethod: 'PICKUP_POINT', pickupPointId: point.id })
         .expect(201);
       await member.agent.post('/v1/payment/charge').send({ orderId: res.body.id }).expect(200);
       const email = await waitForEmail(mail, (m) => m.to === member.email && m.subject.includes(res.body.orderNumber));

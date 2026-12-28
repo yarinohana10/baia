@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ExternalLink, Lock } from 'lucide-react';
+import { splitFullName } from '@baia/shared';
 import { isFullName, type PaymentConfig } from '@/lib/payment';
 import { BusyIcon } from './BusyIcon';
 import { InstallmentsField } from './InstallmentsField';
@@ -36,19 +37,22 @@ export function HostedPaymentPanel({
   const t = useTranslations('payment.hosted');
   const id = useId();
   const [installments, setInstallments] = useState(1);
-  // Asked only when the checkout name is a single word (Grow and the invoice need first and last name).
+  const maxInstallments = total >= config.installments.minTotal ? config.installments.max : 1;
+  // Asked only when the order's name is not a first + last name (Grow and the invoice need both).
   const [askName] = useState(() => !isFullName(recipientName));
-  const [fullName, setFullName] = useState(() => (recipientName ?? '').trim());
-  const [nameTouched, setNameTouched] = useState(false);
-  const nameError = askName && nameTouched && !isFullName(fullName) ? t('fullNameError') : null;
+  const [name, setName] = useState(() => splitFullName(recipientName));
+  const [touched, setTouched] = useState({ firstName: false, lastName: false });
+  const partValid = (value: string) => value.trim().length >= 2;
+  const errorFor = (part: 'firstName' | 'lastName') =>
+    askName && touched[part] && !partValid(name[part]) ? t(part === 'firstName' ? 'firstNameError' : 'lastNameError') : null;
   const submit = () => {
-    if (askName && !isFullName(fullName)) {
-      setNameTouched(true);
+    if (askName && !(partValid(name.firstName) && partValid(name.lastName))) {
+      setTouched({ firstName: true, lastName: true });
+      document.getElementById(`${id}-${partValid(name.firstName) ? 'last' : 'first'}`)?.focus();
       return;
     }
-    onContinue(installments, askName ? fullName.trim() : undefined);
+    onContinue(installments, askName ? `${name.firstName.trim()} ${name.lastName.trim()}` : undefined);
   };
-  const maxInstallments = total >= config.installments.minTotal ? config.installments.max : 1;
   return (
     <div className="space-y-4">
       <p className="text-sm text-gray-700 leading-relaxed">{t('intro')}</p>
@@ -57,20 +61,41 @@ export function HostedPaymentPanel({
         {maxInstallments > 1 && installments === 1 && <li>{t('installments', { max: maxInstallments })}</li>}
       </ul>
       {askName && (
-        <TextField id={`${id}-name`} label={t('fullNameLabel')} error={nameError} hint={t('fullNameHint')}>
-          <input
-            id={`${id}-name`}
-            type="text"
-            autoComplete="name"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            onBlur={() => setNameTouched(true)}
-            disabled={busy}
-            aria-invalid={!!nameError}
-            aria-describedby={`${id}-name-${nameError ? 'error' : 'hint'}`}
-            className={paymentInputClasses(!!nameError, 'min-h-[44px]')}
-          />
-        </TextField>
+        <div className="space-y-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {(['firstName', 'lastName'] as const).map((part) => {
+              const inputId = `${id}-${part === 'firstName' ? 'first' : 'last'}`;
+              const error = errorFor(part);
+              return (
+                <TextField
+                  key={part}
+                  id={inputId}
+                  label={t(part === 'firstName' ? 'firstNameLabel' : 'lastNameLabel')}
+                  error={error}
+                  required
+                >
+                  <input
+                    id={inputId}
+                    type="text"
+                    autoComplete={part === 'firstName' ? 'given-name' : 'family-name'}
+                    maxLength={50}
+                    required
+                    value={name[part]}
+                    onChange={(e) => setName((n) => ({ ...n, [part]: e.target.value }))}
+                    onBlur={() => setTouched((v) => ({ ...v, [part]: true }))}
+                    disabled={busy}
+                    aria-invalid={!!error}
+                    aria-describedby={error ? `${inputId}-error` : `${id}-name-hint`}
+                    className={paymentInputClasses(!!error, 'min-h-[44px]')}
+                  />
+                </TextField>
+              );
+            })}
+          </div>
+          <p id={`${id}-name-hint`} className="text-xs text-gray-500">
+            {t('fullNameHint')}
+          </p>
+        </div>
       )}
       {config.installments.max > 1 && (
         <InstallmentsField id={id} total={total} config={config} value={installments} busy={busy} onChange={setInstallments} />

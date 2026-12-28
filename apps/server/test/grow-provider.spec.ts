@@ -15,6 +15,14 @@ describe('Grow via Make: parsing and settings', () => {
     expect(parseLinkResponse('Accepted')).toBeNull();
   });
 
+  it('matches payment-link notices by paymentLinkProcessId, not Grow\'s internal processId', () => {
+    const n = parseGrowNotification({
+      status: '1',
+      data: { transactionId: '92429059', processId: '39601639', processToken: 'internal', paymentLinkProcessId: '4533718', paymentLinkProcessToken: 'ours', sum: '1' },
+    });
+    expect(n).toMatchObject({ processId: '4533718', processToken: 'ours' });
+  });
+
   it('reads Grow notices, nested or flat', () => {
     const nested = parseGrowNotification({
       status: '1',

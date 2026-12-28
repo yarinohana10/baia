@@ -26,6 +26,9 @@ export const V = {
   amountInvalid: 'validation.amountInvalid',
   wholeNumber: 'validation.wholeNumber',
   outOfRange: 'validation.outOfRange',
+  fullName: 'validation.fullName',
+  firstName: 'validation.firstName',
+  lastName: 'validation.lastName',
 } as const;
 export type ValidationMessageKey = (typeof V)[keyof typeof V];
 
@@ -46,6 +49,15 @@ const str = () => z.string({ required_error: V.required, invalid_type_error: V.i
 
 /** Trimmed, non-empty text of at most `max` characters. */
 export const requiredText = (max: number) => str().trim().min(1, V.required).max(max, V.tooLong);
+
+/** First and last name, at least 2 characters each: the payment provider (Grow) and the invoice need both. */
+export const FULL_NAME_PATTERN = /^\S{2,}(\s+\S{2,})+$/u;
+/** One name part (first or last): required, at least 2 characters, no spaces needed. */
+export const namePart = (message: string, max = 50) =>
+  z.string({ required_error: message, invalid_type_error: V.invalid }).trim().min(2, message).max(max, V.tooLong);
+
+export const fullNameText = (max: number) =>
+  str().trim().min(1, V.required).max(max, V.tooLong).regex(FULL_NAME_PATTERN, V.fullName);
 
 /** Trimmed optional text; blank becomes `undefined` (the field is simply not sent). */
 export const optionalText = (max: number) =>

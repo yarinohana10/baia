@@ -964,7 +964,7 @@
     "retryPayment": "ניסיון תשלום חוזר",
     "contact": "פרטי התקשרות",
     "email": "אימייל",
-    "fullName": "שם מלא",
+    "fullName": "שם מלא (פרטי ומשפחה)",
     "phone": "טלפון",
     "phoneHint": "ספרות בלבד, למשל 050-1234567",
     "shippingAddress": "כתובת למשלוח",
@@ -1008,7 +1008,10 @@
     "newAddressOption": "כתובת חדשה",
     "manageAddresses": "ניהול כתובות",
     "saveAddress": "לשמור את הכתובת בחשבון שלי",
-    "defaultAddressTag": "(ברירת מחדל)"
+    "defaultAddressTag": "(ברירת מחדל)",
+    "fullNameHint": "שם פרטי ושם משפחה הם שדות חובה ויופיעו בחשבונית.",
+    "firstName": "שם פרטי",
+    "lastName": "שם משפחה"
   },
   "orderConfirmation": {
     "thankYou": "תודה רבה!",

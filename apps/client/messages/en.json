@@ -964,7 +964,7 @@
     "retryPayment": "Retry Payment",
     "contact": "Contact",
     "email": "Email",
-    "fullName": "Full name",
+    "fullName": "Full name (first and last)",
     "phone": "Phone",
     "phoneHint": "Digits only, e.g. 050-1234567",
     "shippingAddress": "Shipping Address",
@@ -1008,7 +1008,10 @@
     "newAddressOption": "A new address",
     "manageAddresses": "Manage addresses",
     "saveAddress": "Save this address to my account",
-    "defaultAddressTag": "(default)"
+    "defaultAddressTag": "(default)",
+    "fullNameHint": "First and last name are required and appear on the invoice.",
+    "firstName": "First name",
+    "lastName": "Last name"
   },
   "orderConfirmation": {
     "thankYou": "Thank You!",

@@ -1,4 +1,4 @@
-import type { FieldIssues } from '@baia/shared';
+import { splitFullName, type FieldIssues } from '@baia/shared';
 import { toInput, type Address, type AddressInput } from '@/lib/addresses';
 import { clearIssue, firstInvalidField } from '@/lib/form-errors';
 import type { ErrorMessage } from '@/lib/shop-errors';
@@ -7,7 +7,8 @@ import type { PickupPoint } from '@/components/storefront/orders/PickupPointPick
 
 /** checkoutSchema field → input id, in on-screen order (for focusing the first invalid field). */
 export const FIELD_INPUTS = {
-  recipientName: 'checkout-name',
+  firstName: 'checkout-first-name',
+  lastName: 'checkout-last-name',
   customerEmail: 'checkout-email',
   phone: 'checkout-phone',
   shippingCity: 'checkout-city',
@@ -23,7 +24,8 @@ const FIELD_ORDER = Object.keys(FIELD_INPUTS);
 /** Form field → checkoutSchema field (whose issue an edit clears). */
 const SCHEMA_FIELD: Record<keyof CheckoutFields, CheckoutInputField> = {
   email: 'customerEmail',
-  recipientName: 'recipientName',
+  firstName: 'firstName',
+  lastName: 'lastName',
   phone: 'phone',
   city: 'shippingCity',
   street: 'shippingStreet',
@@ -32,8 +34,11 @@ const SCHEMA_FIELD: Record<keyof CheckoutFields, CheckoutInputField> = {
   zip: 'shippingZip',
 };
 
-/** The typed contact and address fields: the address book's shape plus the email. */
-export type CheckoutFields = AddressInput & { email: string };
+/**
+ * The typed contact and address fields: the address book's shape with the
+ * name split into first and last (both required), plus the email.
+ */
+export type CheckoutFields = Omit<AddressInput, 'recipientName'> & { email: string; firstName: string; lastName: string };
 
 /** An order already created from the cart, still awaiting payment (guests get a one-time token). */
 export type PendingOrder = { id: string; token?: string };
@@ -79,7 +84,7 @@ export type CheckoutFormAction =
   | { type: 'failed'; error: ErrorMessage; pickupUnavailable: boolean };
 
 export const initialCheckoutForm: CheckoutFormState = {
-  fields: { email: '', recipientName: '', phone: '', city: '', street: '', number: '', apartment: '', zip: '' },
+  fields: { email: '', firstName: '', lastName: '', phone: '', city: '', street: '', number: '', apartment: '', zip: '' },
   deliveryMethod: 'COURIER',
   pickupPoint: null,
   pickupMissing: false,
@@ -99,17 +104,21 @@ export function checkoutFormReducer(state: CheckoutFormState, action: CheckoutFo
         fields: { ...state.fields, [action.field]: action.value },
         issues: clearIssue(state.issues, SCHEMA_FIELD[action.field]),
       };
-    case 'prefillContact':
+    case 'prefillContact': {
+      const typedName = state.fields.firstName || state.fields.lastName;
       return {
         ...state,
         fields: {
           ...state.fields,
           email: state.fields.email || action.email || '',
-          recipientName: state.fields.recipientName || action.name || '',
+          ...(typedName ? {} : splitFullName(action.name)),
         },
       };
-    case 'applyAddress':
-      return { ...state, fields: { ...state.fields, ...toInput(action.address) } };
+    }
+    case 'applyAddress': {
+      const { recipientName, ...address } = toInput(action.address);
+      return { ...state, fields: { ...state.fields, ...address, ...splitFullName(recipientName) } };
+    }
     case 'clearAddress':
       return { ...state, fields: { ...state.fields, city: '', street: '', number: '', apartment: '', zip: '' } };
     case 'chooseDelivery':
@@ -151,7 +160,8 @@ export function checkoutValues(state: CheckoutFormState, locale: string, couponC
   const { fields, deliveryMethod, pickupPoint } = state;
   return {
     customerEmail: fields.email,
-    recipientName: fields.recipientName,
+    firstName: fields.firstName,
+    lastName: fields.lastName,
     phone: fields.phone,
     locale: locale === 'en' ? 'en' : 'he',
     couponCode,
@@ -179,6 +189,6 @@ export function invalidTarget(issues: FieldIssues): { kind: 'pickup' } | { kind:
 
 /** The address part of the form, for matching / saving it in the address book. */
 export function addressOf(fields: CheckoutFields): AddressInput {
-  const { recipientName, phone, city, street, number, apartment, zip } = fields;
-  return { recipientName, phone, city, street, number, apartment, zip };
+  const { firstName, lastName, phone, city, street, number, apartment, zip } = fields;
+  return { recipientName: `${firstName.trim()} ${lastName.trim()}`.trim(), phone, city, street, number, apartment, zip };
 }

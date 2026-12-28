@@ -26,10 +26,12 @@ export class CreateOrderDto {
   @MaxLength(254)
   customerEmail?: string;
 
+  /** First and last name, 2+ characters each: Grow's payment page and the invoice need both. */
   @Transform(trim)
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
+  @Matches(/^\S{2,}(\s+\S{2,})+$/u, { message: 'recipientName must be a first and last name' })
   recipientName!: string;
 
   /** Israeli or international number: digits, spaces, dashes, optional leading +. */
