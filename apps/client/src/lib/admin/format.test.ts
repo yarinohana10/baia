@@ -7,8 +7,9 @@ describe('admin formatting', () => {
 
   it('formats dates in the store time zone', () => {
     expect(toStoreDay(lateNight)).toBe('2026-02-01');
-    expect(formatAdminDate(lateNight, 'en', 'short')).toBe('01/02/2026');
-    expect(formatAdminDate(lateNight, 'en', 'shortTime')).toMatch(/^01\/02\/2026, 0?0:30$/);
+    expect(formatAdminDate(lateNight, 'en', 'short')).toBe('01.02.2026');
+    expect(formatAdminDate(lateNight, 'he', 'medium')).toBe('01.02.2026');
+    expect(formatAdminDate(lateNight, 'en', 'shortTime')).toBe('01.02.2026, 00:30');
   });
 
   it('rounds to whole shekels', () => {

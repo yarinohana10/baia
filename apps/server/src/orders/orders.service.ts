@@ -1,5 +1,4 @@
 import { Injectable, NotFoundException, ConflictException, Logger } from '@nestjs/common';
-import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CouponsService } from '../coupons/coupons.service';
 import { CancellationStatus, DeliveryMethod, OrderStatus, Prisma, RefundStatus } from '../generated/prisma';
@@ -21,10 +20,16 @@ import { RefundsService } from './refunds.service';
 import { recordStatusEvent } from './status-events';
 import { StockAlertsService } from '../inventory/stock-alerts.service';
 
-function generateOrderNumber(): string {
-  const ts = Date.now().toString(36).toUpperCase();
-  const rand = randomBytes(3).toString('hex').toUpperCase();
-  return `BA-${ts}-${rand}`;
+/**
+ * Sequential order numbers (1, 2, 3, ...) from the Postgres sequence
+ * `order_number_seq`: unique and race-free across concurrent checkouts. A
+ * checkout that fails after drawing a number leaves a gap, which is normal
+ * for sequences and never produces a duplicate. Orders placed before this
+ * keep their old "BA-..." numbers.
+ */
+async function generateOrderNumber(tx: Prisma.TransactionClient): Promise<string> {
+  const [row] = await tx.$queryRaw<{ n: bigint }[]>`SELECT nextval('order_number_seq') AS n`;
+  return row.n.toString();
 }
 
 /** Indirection so tests can force a collision; production code always uses generateOrderNumber. */
@@ -273,7 +278,7 @@ export class OrdersService {
 
           const created = await tx.order.create({
             data: {
-              orderNumber: orderNumbers.next(),
+              orderNumber: await orderNumbers.next(tx),
               userId: data.owner.userId,
               customerEmail: data.customerEmail,
               recipientName: data.recipientName,
@@ -361,7 +366,8 @@ export class OrdersService {
   async lookup(orderNumber: string, email: string) {
     const order = await this.prisma.order.findFirst({
       where: {
-        orderNumber: orderNumber.trim().toUpperCase(),
+        // Shoppers may type "#12"; older orders are "BA-..." (stored upper-case).
+        orderNumber: orderNumber.trim().replace(/^#\s*/, '').toUpperCase(),
         customerEmail: { equals: email.trim(), mode: 'insensitive' },
       },
       select: { id: true },
@@ -472,12 +478,17 @@ export class OrdersService {
     if (params.status) where.status = params.status;
     const term = params.search?.trim();
     if (term) {
-      where.OR = [
-        { orderNumber: { contains: term, mode: 'insensitive' } },
-        { customerEmail: { contains: term, mode: 'insensitive' } },
-        { recipientName: { contains: term, mode: 'insensitive' } },
-        { phone: { contains: term } },
-      ];
+      // A number ("12" or "#12") is an order number: match it exactly, or "12" would also find 112 and 120.
+      // It may still be part of a phone number.
+      const number = /^#?\s*(\d+)$/.exec(term)?.[1];
+      where.OR = number
+        ? [{ orderNumber: number }, { phone: { contains: number } }]
+        : [
+            { orderNumber: { contains: term, mode: 'insensitive' } },
+            { customerEmail: { contains: term, mode: 'insensitive' } },
+            { recipientName: { contains: term, mode: 'insensitive' } },
+            { phone: { contains: term } },
+          ];
     }
     if (params.from || params.to) where.createdAt = { gte: params.from, lt: params.to };
     return where;

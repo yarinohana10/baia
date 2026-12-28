@@ -31,3 +31,12 @@ export async function settledEmails(transport: MemoryEmailTransport, ms = 150) {
   await new Promise((r) => setTimeout(r, ms));
   return transport.sent;
 }
+
+/**
+ * The email's subject names this order number as a whole token. Order numbers
+ * are plain digits, so a substring check would let order 1 match order 12.
+ */
+export function aboutOrder(subject: string, orderNumber: string): boolean {
+  const escaped = orderNumber.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^0-9A-Za-z-])${escaped}($|[^0-9A-Za-z-])`).test(subject);
+}

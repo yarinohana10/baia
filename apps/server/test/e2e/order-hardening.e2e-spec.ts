@@ -1,5 +1,5 @@
 import { createTestApp, resetDb, seedCatalog, signUp, SHIPPING, type TestApp } from './app';
-import { captureEmails, settledEmails, waitForEmail } from './mail';
+import { captureEmails, settledEmails, waitForEmail, aboutOrder } from './mail';
 import { OrdersService, orderNumbers } from '../../src/orders/orders.service';
 
 const STORE_INBOX = 'store@example.test';
@@ -34,8 +34,8 @@ describe('Orders: checkout hardening, status history, refunds, resend (e2e)', ()
     const token = res.body.accessToken as string;
     if (pay) {
       await t.http().post('/v1/payment/charge').set('X-Order-Token', token).send({ orderId: res.body.id, method: 'bit' }).expect(200);
-      await waitForEmail(mail, (m) => m.to === email && m.subject.includes(res.body.orderNumber));
-      await waitForEmail(mail, (m) => m.to === inbox && m.subject.includes(res.body.orderNumber));
+      await waitForEmail(mail, (m) => m.to === email && aboutOrder(m.subject, res.body.orderNumber));
+      await waitForEmail(mail, (m) => m.to === inbox && aboutOrder(m.subject, res.body.orderNumber));
     }
     return { order: res.body as { id: string; orderNumber: string; total: string }, token };
   }
@@ -87,6 +87,19 @@ describe('Orders: checkout hardening, status history, refunds, resend (e2e)', ()
       expect(await stockOf(catalog.inStock.id)).toBe(0);
     });
 
+    it('numbers orders 1, 2, 3... in sequence, and the lookup accepts "#<number>"', async () => {
+      const place = async (email: string) => {
+        const guest = t.agent();
+        await guest.post('/v1/cart/items').send({ variantId: catalog.inStock.id, quantity: 1 }).expect(201);
+        return (await guest.post('/v1/orders').send({ ...SHIPPING, customerEmail: email }).expect(201)).body;
+      };
+      const first = await place('one@example.test');
+      const second = await place('two@example.test');
+      expect(first.orderNumber).toMatch(/^\d+$/);
+      expect(Number(second.orderNumber)).toBe(Number(first.orderNumber) + 1);
+      await t.http().post('/v1/orders/lookup').send({ orderNumber: `#${second.orderNumber}`, email: 'two@example.test' }).expect(200);
+    });
+
     it('retries with a fresh order number when two checkouts draw the same one', async () => {
       const guest = t.agent();
       await guest.post('/v1/cart/items').send({ variantId: catalog.inStock.id, quantity: 1 }).expect(201);
@@ -104,7 +117,7 @@ describe('Orders: checkout hardening, status history, refunds, resend (e2e)', ()
         },
       });
       // The first number drawn is taken by "another checkout"; the second is free.
-      const draw = jest.spyOn(orderNumbers, 'next').mockReturnValueOnce(collision);
+      const draw = jest.spyOn(orderNumbers, 'next').mockResolvedValueOnce(collision);
       const res = await guest.post('/v1/orders').send({ ...SHIPPING, customerEmail: 'new@example.test' });
       expect([res.status, res.body.code]).toEqual([201, undefined]);
       expect(draw).toHaveBeenCalledTimes(2);
@@ -197,7 +210,7 @@ describe('Orders: checkout hardening, status history, refunds, resend (e2e)', ()
         ['PENDING_PAYMENT', 'buyer@example.test'],
         ['CANCELLED', null],
       ]);
-      expect((await settledEmails(mail)).filter((m) => m.subject.includes(order.orderNumber))).toHaveLength(0);
+      expect((await settledEmails(mail)).filter((m) => aboutOrder(m.subject, order.orderNumber))).toHaveLength(0);
       expect(await t.prisma.refund.count()).toBe(0);
       expect(await stockOf(catalog.inStock.id)).toBe(5);
     });
@@ -220,15 +233,15 @@ describe('Orders: checkout hardening, status history, refunds, resend (e2e)', ()
       const processing = await waitForEmail(mail, (m) => m.to === 'buyer@example.test');
       expect(processing.subject).toContain(order.orderNumber);
       await admin.agent.put(`/v1/admin/orders/${order.id}/status`).send({ status: 'SHIPPED', trackingNumber: 'IL1' }).expect(200);
-      await waitForEmail(mail, (m) => m.subject.includes(order.orderNumber) && m.subject.includes('נשלחה'));
+      await waitForEmail(mail, (m) => aboutOrder(m.subject, order.orderNumber) && m.subject.includes('נשלחה'));
       await admin.agent.put(`/v1/admin/orders/${order.id}/status`).send({ status: 'DELIVERED' }).expect(200);
-      await waitForEmail(mail, (m) => m.subject.includes(order.orderNumber) && m.subject.includes('נמסרה'));
+      await waitForEmail(mail, (m) => aboutOrder(m.subject, order.orderNumber) && m.subject.includes('נמסרה'));
       expect((await settledEmails(mail)).every((m) => m.to === 'buyer@example.test')).toBe(true);
     });
 
     it('the business alert lists every item with colour and size, address, contact and payment method', async () => {
       const { order } = await guestOrder({ quantity: 2, extra: { shippingApartment: '7', shippingZip: '12345' } });
-      const alert = await waitForEmail(mail, (m) => m.to === STORE_INBOX && m.subject.includes(order.orderNumber));
+      const alert = await waitForEmail(mail, (m) => m.to === STORE_INBOX && aboutOrder(m.subject, order.orderNumber));
       expect(alert.subject).toContain('הזמנה חדשה');
       for (const piece of ['בגד ים', 'Black', 'M', 'Dizengoff 1', 'Tel Aviv', 'דירה 7', 'Dana Levi', '050-1234567', 'buyer@example.test', 'Bit']) {
         expect(alert.text).toContain(piece);
@@ -239,9 +252,9 @@ describe('Orders: checkout hardening, status history, refunds, resend (e2e)', ()
     it('goes to ADMIN_NOTIFY_EMAIL first, then the site contact email', async () => {
       process.env.ADMIN_NOTIFY_EMAIL = 'ops@example.test';
       const { order } = await guestOrder({ inbox: 'ops@example.test' });
-      const ops = await waitForEmail(mail, (m) => m.to === 'ops@example.test' && m.subject.includes(order.orderNumber));
+      const ops = await waitForEmail(mail, (m) => m.to === 'ops@example.test' && aboutOrder(m.subject, order.orderNumber));
       expect(ops.subject).toContain(order.orderNumber);
-      expect(mail.sent.some((m) => m.to === STORE_INBOX && m.subject.includes(order.orderNumber))).toBe(false);
+      expect(mail.sent.some((m) => m.to === STORE_INBOX && aboutOrder(m.subject, order.orderNumber))).toBe(false);
     });
 
     it('admin can resend any order email; each is re-rendered, logged, and refused for the wrong state', async () => {
@@ -261,7 +274,7 @@ describe('Orders: checkout hardening, status history, refunds, resend (e2e)', ()
         expect(res.body.status).toBe('SENT');
       }
       expect(mail.sent.map((m) => m.to).sort()).toEqual(['buyer@example.test', STORE_INBOX]);
-      expect(mail.sent.every((m) => m.subject.includes(order.orderNumber))).toBe(true);
+      expect(mail.sent.every((m) => aboutOrder(m.subject, order.orderNumber))).toBe(true);
 
       await admin.agent.put(`/v1/admin/orders/${order.id}/status`).send({ status: 'SHIPPED', trackingNumber: 'IL1' }).expect(200);
       await resend('order-shipped').expect(200);
@@ -404,11 +417,13 @@ describe('Orders: checkout hardening, status history, refunds, resend (e2e)', ()
       await admin.agent.get('/v1/admin/orders').query({ from: 'yesterday' }).expect(400);
 
       const csv = await admin.agent.get('/v1/admin/orders/export').query({ from: '2026-03-02', to: '2026-03-02', status: 'PENDING_PAYMENT' }).expect(200);
-      expect(csv.text).toContain(b.orderNumber);
-      expect(csv.text).not.toContain(a.orderNumber);
+      // Order numbers are plain digits now: match them as whole CSV fields, not substrings.
+      const csvNumbers = (text: string) => text.split('\n').slice(1).map((line) => line.split(',')[0].replace(/"/g, ''));
+      expect(csvNumbers(csv.text)).toContain(b.orderNumber);
+      expect(csvNumbers(csv.text)).not.toContain(a.orderNumber);
       const csvSearch = await admin.agent.get('/v1/admin/orders/export').query({ search: 'a@example.test' }).expect(200);
-      expect(csvSearch.text).toContain(a.orderNumber);
-      expect(csvSearch.text).not.toContain(b.orderNumber);
+      expect(csvNumbers(csvSearch.text)).toContain(a.orderNumber);
+      expect(csvNumbers(csvSearch.text)).not.toContain(b.orderNumber);
     });
   });
 });
