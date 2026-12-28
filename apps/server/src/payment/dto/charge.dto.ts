@@ -40,6 +40,12 @@ export class PayDto {
   @IsString()
   @Matches(/^\d{4}$/)
   cardLast4?: string;
+
+  /** Hosted page (Grow): the payer's first and last name, when the order's name is not a full name. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  fullName?: string;
 }
 
 export class ChargeDto extends PayDto {

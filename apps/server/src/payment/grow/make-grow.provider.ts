@@ -254,3 +254,9 @@ export function growPhone(raw: string | null | undefined): string {
   if (d.startsWith('972')) d = `0${d.slice(3)}`;
   return /^05\d{8}$/.test(d) ? d : '';
 }
+
+/** Grow's rule for the payer's name: first and last name, each at least 2 characters. */
+export function isGrowFullName(raw: string | null | undefined): boolean {
+  const parts = (raw ?? '').trim().split(/\s+/).filter(Boolean);
+  return parts.length >= 2 && parts.every((p) => p.length >= 2);
+}

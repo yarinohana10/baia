@@ -29,7 +29,7 @@ export function usePayment({
   const router = useRouter();
   const [state, dispatch] = useReducer(paymentReducer, initialPaymentState);
 
-  const pay = async (body: PayRequest | { installments?: number }) => {
+  const pay = async (body: PayRequest | { installments?: number; fullName?: string }) => {
     if (state.paying) return;
     dispatch({ type: 'start' });
     let redirectUrl: string | null = null;

@@ -131,6 +131,22 @@ describe('Grow via Make: hosted payment link and payment notice (e2e)', () => {
     expect(grow.links.at(-1)?.installments).toBe(1);
   });
 
+  it('asks for a first and last name when the order has a single name (Grow rejects it)', async () => {
+    const guest = t.agent();
+    await guest.post('/v1/cart/items').send({ variantId: catalog.inStock.id, quantity: 1 }).expect(201);
+    const res = await guest
+      .post('/v1/orders')
+      .send({ ...SHIPPING, recipientName: 'ירין', customerEmail: 'g@example.test' })
+      .expect(201);
+    const { id, accessToken } = res.body;
+    const refused = await pay(id, accessToken).expect(400);
+    expect(refused.body.code).toBe('FULL_NAME_REQUIRED');
+    await pay(id, accessToken, { fullName: 'ירין' }).expect(400);
+    expect(grow.links).toHaveLength(0);
+    await pay(id, accessToken, { fullName: '  ירין   אוחנה ' }).expect(200);
+    expect(grow.links[0].fullName).toBe('ירין אוחנה');
+  });
+
   it('says "try again" when Make is down, and the order stays unpaid', async () => {
     const { order, token } = await guestOrder();
     grow.failLinks = true;

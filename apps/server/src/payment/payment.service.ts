@@ -20,7 +20,7 @@ import {
   type PaymentProvider,
   type PaymentResult,
 } from './payment.interface';
-import { growPhone, MakeGrowPaymentProvider, parseGrowNotification } from './grow/make-grow.provider';
+import { growPhone, isGrowFullName, MakeGrowPaymentProvider, parseGrowNotification } from './grow/make-grow.provider';
 import { getConfig } from '../config/env';
 import { timingSafeEqual } from 'crypto';
 import { MAX_INSTALLMENTS, type PayDto } from './dto/charge.dto';
@@ -32,7 +32,7 @@ import type { PaymentWebhookEvent } from './webhook/webhook-verifier';
 export const PAYMENT_CURRENCY = 'ILS';
 export { PAYMENT_CLAIM_TTL_MS } from './payment-claim';
 import { PAYMENT_CLAIM_TTL_MS } from './payment-claim';
-import { shopConflict, shopUnavailable } from '../common/error-codes';
+import { shopBadRequest, shopConflict, shopUnavailable } from '../common/error-codes';
 
 export type ChargeResponse =
   | {
@@ -135,7 +135,16 @@ export class PaymentService {
     }
 
     if (isHostedProvider(this.provider)) {
-      return this.startHostedPayment(this.provider, order, this.hostedInstallments(input, Number(order.total)), ipAddress);
+      const fullName = (input.fullName ?? order.recipientName ?? '').trim().replace(/\s+/g, ' ');
+      if (!isGrowFullName(fullName)) {
+        throw shopBadRequest('FULL_NAME_REQUIRED', 'Please enter a first and last name for the payment and invoice.');
+      }
+      return this.startHostedPayment(
+        this.provider,
+        { ...order, recipientName: fullName },
+        this.hostedInstallments(input, Number(order.total)),
+        ipAddress,
+      );
     }
 
     const requested = this.validateRequest(input, Number(order.total));
