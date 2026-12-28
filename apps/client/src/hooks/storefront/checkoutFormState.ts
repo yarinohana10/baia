@@ -117,7 +117,17 @@ export function checkoutFormReducer(state: CheckoutFormState, action: CheckoutFo
     }
     case 'applyAddress': {
       const { recipientName, ...address } = toInput(action.address);
-      return { ...state, fields: { ...state.fields, ...address, ...splitFullName(recipientName) } };
+      // A saved address fills only the name parts it has: one saved as just "Dana" keeps the typed last name.
+      const name = splitFullName(recipientName);
+      return {
+        ...state,
+        fields: {
+          ...state.fields,
+          ...address,
+          firstName: name.firstName || state.fields.firstName,
+          lastName: name.lastName || state.fields.lastName,
+        },
+      };
     }
     case 'clearAddress':
       return { ...state, fields: { ...state.fields, city: '', street: '', number: '', apartment: '', zip: '' } };

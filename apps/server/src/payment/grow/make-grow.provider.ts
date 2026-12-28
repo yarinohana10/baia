@@ -75,6 +75,7 @@ export class MakeGrowPaymentProvider implements HostedPaymentProvider {
       orderNumber: params.orderNumber,
       pageTitle: `${this.config.businessName} ${params.orderNumber}`,
       productName: `${this.config.businessName} - ${params.orderNumber}`,
+      productImageUrl: params.productImageUrl,
       amount: Number(params.amount.toFixed(2)),
       vatType: this.config.vatType,
       fullName: params.fullName,

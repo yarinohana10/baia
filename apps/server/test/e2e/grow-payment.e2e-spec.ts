@@ -110,6 +110,8 @@ describe('Grow via Make: hosted payment link and payment notice (e2e)', () => {
     });
     expect(grow.links[0].successUrl).toBe(`http://localhost:3999/he/checkout/payment/${order.id}?returned=1`);
     expect(grow.links[0].notifyUrl).toBe('http://localhost:8999/v1/payment/grow/notify');
+    // The test product has no photo: the store logo stands in.
+    expect(grow.links[0].productImageUrl).toBe('http://localhost:3999/email/baia-logo.png');
 
     const again = await linkFor(order.id, token);
     expect(again.url).toBe(first.url);

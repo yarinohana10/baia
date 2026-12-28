@@ -2,6 +2,8 @@
 
 import type { FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
+import { ChevronRight } from 'lucide-react';
+import { Link } from '@/i18n/navigation';
 import { useCheckout } from '@/hooks/storefront/useCheckout';
 import { usePaymentConfig } from '@/hooks/storefront/usePaymentConfig';
 import type { CheckoutFields } from '@/hooks/storefront/checkoutFormState';
@@ -43,7 +45,16 @@ export function CheckoutView() {
 
   return (
     <div className="max-w-5xl mx-auto py-12 px-4 sm:px-6">
-      <h1 className="mb-8 text-[20px] sm:text-[22px] font-semibold uppercase ltr:tracking-[0.06em] text-black">{t('checkout')}</h1>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[20px] sm:text-[22px] font-semibold uppercase ltr:tracking-[0.06em] text-black">{t('checkout')}</h1>
+        <Link
+          href="/cart"
+          className="inline-flex min-h-[44px] items-center gap-1 text-sm text-gray-600 underline-offset-4 hover:text-black hover:underline"
+        >
+          <ChevronRight size={16} aria-hidden="true" className="ltr:rotate-180" />
+          {tCheckout('backToCart')}
+        </Link>
+      </div>
 
       <CheckoutErrorBanner error={form.error} />
 

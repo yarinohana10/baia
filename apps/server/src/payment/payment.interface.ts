@@ -97,6 +97,8 @@ export interface HostedPaymentParams {
   notifyUrl: string;
   /** Number of payments the shopper chose on our payment page (1 = a single payment). */
   installments: number;
+  /** https photo shown beside the product line on the payment page (the first item's, else the store logo). */
+  productImageUrl: string;
 }
 
 export interface HostedPaymentLink {

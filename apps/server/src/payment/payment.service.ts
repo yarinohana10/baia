@@ -22,6 +22,8 @@ import {
 } from './payment.interface';
 import { growPhone, isGrowFullName, MakeGrowPaymentProvider, parseGrowNotification } from './grow/make-grow.provider';
 import { getConfig } from '../config/env';
+import { ITEM_IMAGES_SELECT, itemImage } from '../orders/order-views';
+import { logoUrl } from '../email/templates/layout';
 import { timingSafeEqual } from 'crypto';
 import { MAX_INSTALLMENTS, type PayDto } from './dto/charge.dto';
 import { paymentsEnabled } from './payments-enabled';
@@ -351,6 +353,7 @@ export class PaymentService {
         successUrl: this.hostedReturnUrl(order.id, order.locale),
         notifyUrl: this.hostedNotifyUrl(),
         installments,
+        productImageUrl: await this.hostedProductImage(order.id),
       });
       await this.prisma.$transaction([
         this.prisma.paymentAttempt.update({
@@ -384,6 +387,17 @@ export class PaymentService {
       throw new BadRequestException('Installments are not available for this payment');
     }
     return requested;
+  }
+
+  /** The first ordered item's photo for the payment page; the store logo when it has none (e.g. a test product). */
+  private async hostedProductImage(orderId: string): Promise<string> {
+    const first = await this.prisma.orderItem.findFirst({
+      where: { orderId },
+      orderBy: { createdAt: 'asc' },
+      include: { variant: ITEM_IMAGES_SELECT },
+    });
+    const photo = first ? itemImage(first.variant?.product?.images, first.color) : null;
+    return photo && photo.startsWith('https://') ? photo : logoUrl(getConfig().clientUrl);
   }
 
   /** Storefront page the shopper returns to after paying (shows "confirming your payment" until the notice lands). */

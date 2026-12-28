@@ -40,6 +40,8 @@ Every call from the server carries the header `x-make-apikey` (the value of `GRO
    - Products List, item 1: Product Name ← `productName`, Price ← `amount` (shekels, agorot allowed: 149.9 works), Quantity `1`, VAT Type **VAT Exempt** (osek patur; change to Regular VAT if the business status changes)
    - Payment Types: Payment Type **Payments**, Max or Custom **Custom Payments**, Payments Number ← `paymentsNum`. The shopper picks the count on our payment page (1, or up to `PAYMENT_INSTALLMENTS_MAX` from `PAYMENT_INSTALLMENTS_MIN_TOTAL`). A mapped Max/Custom switch does not work: Make then drops the custom count and Grow answers 427.
    - Transaction Type: Credit Card, Bit, Apple Pay
+   - Invoice License Number (customer ID number): **Required**
+   - Products List item 1, Product URL ← `productImageUrl` (the first item's photo, else the BAIA logo)
    - Success URL ← `successUrl`, Notify URL ← `notifyUrl`
    - Custom field 1 (cField1) ← `orderId`
 4. **Webhooks > Webhook response**: status `200`, body
@@ -84,6 +86,10 @@ The server refuses to boot with `PAYMENT_PROVIDER=grow` if any of these are miss
 3. Repeat with Bit and Apple Pay (on an iPhone in Safari).
 4. On the first payment, check the server log has no "no payment link of ours matches" line (it lists the notice's field names if Grow's format differs from what the server expects).
 5. Refund the test payments in Grow's dashboard.
+
+## Grow account settings (not in Make)
+
+The business name and logo at the top of Grow's page ("Baia swim"), Apple Pay availability, and receipts (קבלה) for an osek patur are set in the Grow dashboard or by Grow support, not per payment link.
 
 ## Status (2026-12-27)
 
