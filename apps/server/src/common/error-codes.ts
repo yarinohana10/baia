@@ -30,7 +30,8 @@ export type ShopErrorCode =
   | 'PAYMENTS_DISABLED'
   | 'REFUND_NOT_PENDING'
   | 'ORDER_BUSY'
-  | 'PAYMENT_LINK_UNAVAILABLE';
+  | 'PAYMENT_LINK_UNAVAILABLE'
+  | 'FULL_NAME_REQUIRED';
 
 type Extra = Record<string, string | number | null | undefined>;
 

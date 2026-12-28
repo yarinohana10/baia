@@ -71,9 +71,12 @@ export function PaymentStep({
                 amount={amount}
                 total={total}
                 config={config}
+                recipientName={order.recipientName}
                 busy={busy}
                 redirecting={state.succeeded}
-                onContinue={(installments) => void pay(installments > 1 ? { installments } : {})}
+                onContinue={(installments, fullName) =>
+                  void pay({ ...(installments > 1 ? { installments } : {}), ...(fullName ? { fullName } : {}) })
+                }
               />
             </>
           ) : (

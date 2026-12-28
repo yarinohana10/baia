@@ -26,6 +26,12 @@ export type PaymentConfig = {
 /** POST /orders/:id/pay for a hosted provider: where to send the shopper. */
 export type HostedPayResponse = { success: false; redirectUrl: string };
 
+/** Grow needs the payer's first and last name, each at least 2 characters. */
+export function isFullName(value: string | null | undefined): boolean {
+  const parts = (value ?? '').trim().split(/\s+/).filter(Boolean);
+  return parts.length >= 2 && parts.every((p) => p.length >= 2);
+}
+
 /** Only Grow's own payment pages are followed. */
 export function isProviderPaymentUrl(url: unknown): url is string {
   if (typeof url !== 'string') return false;

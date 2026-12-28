@@ -1,4 +1,4 @@
-import { growPhone, parseGrowNotification, parseLinkResponse } from '../src/payment/grow/make-grow.provider';
+import { growPhone, isGrowFullName, parseGrowNotification, parseLinkResponse } from '../src/payment/grow/make-grow.provider';
 import { growConfigFromEnv } from '../src/payment/grow/grow-config';
 
 describe('Grow via Make: parsing and settings', () => {
@@ -38,6 +38,13 @@ describe('Grow via Make: parsing and settings', () => {
     expect(parseGrowNotification({ status: '0', data: { transactionId: '1' } })?.success).toBe(false);
     expect(parseGrowNotification({ data: {} })).toBeNull();
     expect(parseGrowNotification(null)).toBeNull();
+  });
+
+  it("applies Grow's full-name rule", () => {
+    expect(isGrowFullName('Dana Levi')).toBe(true);
+    expect(isGrowFullName('ירין')).toBe(false);
+    expect(isGrowFullName('Dana L')).toBe(false);
+    expect(isGrowFullName('  ')).toBe(false);
   });
 
   it('formats Israeli mobiles the way Grow wants them', () => {

@@ -40,7 +40,8 @@
       "cancellationNotAllowed": "This order can't be cancelled (it may already be cancelled). Contact us with any questions.",
       "cancellationAlreadyRequested": "We already have a cancellation request for this order and will be in touch soon.",
       "paymentsDisabled": "Payments are coming soon, so orders can't be completed yet. Your cart is saved.",
-      "paymentLinkUnavailable": "We couldn't open the payment page. Your order is saved; please try again in a minute."
+      "paymentLinkUnavailable": "We couldn't open the payment page. Your order is saved; please try again in a minute.",
+      "fullNameRequired": "Enter a first and last name to continue to payment."
     },
     "paymentsComingSoon": {
       "title": "Payments coming soon",
@@ -534,7 +535,10 @@
       "installments": "This order can be split into up to {max} payments.",
       "continue": "Continue to secure payment · {amount}",
       "redirecting": "Taking you to the payment page…",
-      "note": "You're only charged after you confirm the payment on Grow's page."
+      "note": "You're only charged after you confirm the payment on Grow's page.",
+      "fullNameLabel": "Full name for the invoice",
+      "fullNameHint": "First and last name, as they will appear on the invoice.",
+      "fullNameError": "Enter a first and last name (at least 2 letters each)."
     },
     "confirming": {
       "title": "Confirming your payment…",
